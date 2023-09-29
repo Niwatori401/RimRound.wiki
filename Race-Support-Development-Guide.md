@@ -71,6 +71,32 @@ For demonstration, we will use the Revia race mod [here](https://github.com/FoxW
 | I want to align a body part that isn't anchored on the head (like tails)                      | bodyTypeSpecificAlignmentPatch.csv   | This file is HUGE. More instructions on how to best get these values are provided elsewhere |
 | I want to remove the offsets for a body part that are defined specifically for each body type | removeBodySpecificOffsetsPatches.csv |                                                                                             |
 
+## Assigning the race a bodyset
+In the background, RimRound uses a hashmap to map race names to body sets. This allows for things such as the Ratkins using a smaller body set than everyone else. While there are other effects for this, the primary use of this is to assign different "size" sprite sizes to races by default. It is worth noting that **without following the steps in this section, no visual changes will happen for a given race.** They will have all other relevant effects, but their body type will never change. Fortunately, this step is very easy to do.
+
+First, open the file `1.4/Languages/English/Keyed/RimRound_Keys.xml`
+
+At the bottom of the file, find these two tags: \<RR_RaceData> and \<RR_TextureData>
+
+Take note of these two tags and their content as you will have to edit them further later. Each of the two tags are described below.
+
+* RR_RaceData
+    1. This is the more important of the two. Failure to fill out this section will results in non-changing sprites.
+    2. To add support, simply add a new row anywhere in the tag (ideally in alphabetical order) and paste the race's defName followed by a comma.
+    3. After the comma, put one of a few preset values. These represent body sets defined by RimRound. **They must match exactly to one of the values below.**
+        * defaultSet
+            * Typically, you will choose this set. It is the normal full size sprite set.
+        * set090
+            * Small races such as Ratkin use a smaller sprite prior to RimRound touching them. To keep this consistent, this set provides a slightly smaller set. it is meant to be roughly 90% of the standard set size. 
+        * set070
+            * Extremely small races use this set. Examples include Dogbolds/Foxbolds. This set can look extremely weird, so use with caution.
+        * ratkinSet
+        * rabbieSet
+        * antySet
+            * The three above racial options should be largely ignored, but are presented here for completeness. Specifically, these sets are variations of the set090 and defaultSets with some of the default sprites removed. These bespoke sets usually address some unique aspect of a particular mod that requires special treatment. 
+
+* RR_TextureData
+    1. This tag contains sprite variations. While the above tag primarily controls how the sprites are rendered (size, position), this tag controls *which* sprite textures are used. Currently, the only option for this field is "BW" (Black/White). Bamboo's sprite set is ever so slightly skin colored by default. This is good most of the time, but often times furry races look bad with this texture. Particularly pure white pawns (polar bears, snow leopards etc.) look bad. If you'd like a race to use the colorless version, add an entry with the race's defName followed by a comma and "BW".
 
 ## Body Type Specific Alignment
 
@@ -107,8 +133,32 @@ First, remove any body specific offsets with removeBodySpecificOffsetsPatches.cs
 2. You'll use all the same buttoms, but you only need to align the parts once.
 3. Once you get values for the body part, take note of the values in the console and copy them to bodyPartAlignmentPatches.csv. Run the patch maker.
 
-
 ## Common Problems
+### My race has changing sprites, but some of the non-custom sprites don't work
+If your race has a purple square for a body, but the custom RimRound bodies are not purple squares, this usually means that the race mod creator did two things:
+
+* They changed the graphic path for the race's bodies.
+* They didn't add replacements for at least some of the vanilla bodies.
+
+To fix this, first locate where the original mod stores its body textures. You can find this by either reading the raceDef file or exploring the mod's Textures/ folder. When you find the texture folder containing their race's body textures, note the folder structure. We will need to copy that structure. For example, If their mod looks like this:
+
+|-About<br>
+|-Defs<br>
+|-Source<br>
+|-Textures<br>
+..|-Pawn<br>
+....|-Bodytextures<br>
+......|-(a bunch of pngs)<br>
+
+1. You will need to recreate a folder structure like XXModRaceSupport/Textures/Pawn/Bodytextures/
+2. Insides the deepest folder you made, you will need to add all of the missing vanilla body textures. You can find a copy of this in RimRound/Textures/VanillaBodies folder. Copy those into the newly created folder structure. 
+3. Move your new folders into RimRound/1.4/ExternalMods. Copy the folder name (XXModSupport)
+4. Open RimRound/loadFolders.xml. Make a new entry in the \<1.4> tag.
+    * Now you will need to open the target mod's About.xml again. Look for the "packageID" tag. Copy the contents of that tag.
+    * Copy that into the quote area of IfModActive in your new entry.
+    * When RimWorld loads a mod, it loads everything in certain named folders. If mod makers want to load additional folders, they use loadFolders.xml which RimWorld looks at. The IfModActive property conditionally loads the folders only if a mod with the target package id is found.
+    * Your final entry should look something like this: \<li IfModActive="com.example.modname">1.4/ExternalMods/XXModSupport</li>
+
 ### A race used to work but now it doesn't
 This happens somewhat frequently, unfortunately. If *all* functionality has stopped, the most likely scenario is that the mod author either updated the name of the mod in the About.xml or they changed the defName of the alien race. 
 
